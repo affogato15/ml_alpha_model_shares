@@ -1,0 +1,102 @@
+default:
+  vol_norm_target: False
+  tail_quant: 0.75
+  class_threshold: 0.7
+  target_period: 10
+  ml_pred_score_threshold: 0.37
+
+AAPL:
+  vol_norm_target: False
+  tail_quant: 0.75
+  class_threshold: 0.8
+  target_period: 20
+  ml_pred_score_threshold: 0.02
+
+ADBE:
+  vol_norm_target: False
+  tail_quant: 0.5
+  class_threshold: 0.5
+  target_period: 10
+  ml_pred_score_threshold: 0.87
+
+UNH:
+  vol_norm_target: False
+  tail_quant: 0.8
+  class_threshold: 0.91
+  target_period: 10
+  ml_pred_score_threshold: 0.32
+
+PG:
+  vol_norm_target: False
+  tail_quant: 0.75
+  class_threshold: 0.8
+  target_period: 14
+  ml_pred_score_threshold: 0.28
+
+MSFT:
+  vol_norm_target: False
+  tail_quant: 0.75
+  class_threshold: 0.8
+  target_period: 30
+  ml_pred_score_threshold: 0.13
+
+GOOGL:
+  vol_norm_target: False
+  tail_quant: 0.5
+  class_threshold: 0.3
+  target_period: 20
+  ml_pred_score_threshold: 0.09
+
+AMZN:
+  vol_norm_target: False
+  tail_quant: 0.75
+  class_threshold: 0.2
+  target_period: 14
+  ml_pred_score_threshold: 0.33
+
+TSLA:
+  vol_norm_target: False
+  tail_quant: 0.75
+  class_threshold: 0.1
+  target_period: 14
+  ml_pred_score_threshold: 0.77
+
+INTC:
+  vol_norm_target: False
+  tail_quant: 0.5
+  class_threshold: 0.1
+  target_period: 25
+  ml_pred_score_threshold: 0.28
+
+BTC-USD:
+  vol_norm_target: False
+  tail_quant: 0.75
+  class_threshold: 0.3
+  target_period: 25
+  ml_pred_score_threshold: 0.66
+
+META:
+  vol_norm_target: False
+  tail_quant: 0.75
+  class_threshold: 0.4
+  target_period: 10
+  ml_pred_score_threshold: 0.72
+
+NVDA:
+  vol_norm_target: False
+  tail_quant: 0.75
+  class_threshold: 0.45
+  target_period: 15
+  ml_pred_score_threshold: 0.15
+
+AMD:
+  vol_norm_target: False
+  tail_quant: 0.75
+  class_threshold: 0.3
+  target_period: 10
+  ml_pred_score_threshold: 0.17
+
+
+
+
+

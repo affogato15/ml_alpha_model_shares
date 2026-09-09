@@ -1,0 +1,23 @@
+[project]
+name = "ml_alpha_model"
+version = "0.1.0"
+description = "Add your description here"
+requires-python = ">=3.14"
+dependencies = [
+    "anywidget>=0.10.0",
+    "colorlog>=6.10.1",
+    "dash>=4.1.0",
+    "dotenv>=0.9.9",
+    "ipykernel>=7.2.0",
+    "matplotlib>=3.10.8",
+    "nbformat>=5.10.4",
+    "numpy>=2.4.4",
+    "ollama>=0.6.1",
+    "pandas>=3.0.2",
+    "plotly>=6.6.0",
+    "pyarrow>=23.0.1",
+    "pyyaml>=6.0.3",
+    "scikit-learn>=1.8.0",
+    "xgboost>=3.2.0",
+    "yfinance>=1.2.1",
+]

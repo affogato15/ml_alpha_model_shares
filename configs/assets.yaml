@@ -1,0 +1,24 @@
+tickers:
+  - AAPL
+  - ADBE
+  - MSFT
+  - GOOGL
+  - AMZN
+  - META
+  - NVDA
+  - AMD
+  - INTC
+  - TSLA
+  - UNH
+  - PG
+
+
+macro_tickers:
+  - ^GSPC
+  - ^IXIC
+
+start_date: 2016-01-01
+
+end_date: 2026-04-09
+
+timeframe: 1d
