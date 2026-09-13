@@ -12,7 +12,21 @@ history_path = account_path / "account_history.json"
 with open(CONFIGS_DIR / "assets.yaml") as f:
     assets_config = yaml.safe_load(f)
 
-tickers = ["TOTAL"] + assets_config["tickers"]
+
+def _tickers_with_trades():
+    active = []
+    for ticker in assets_config["tickers"]:
+        acc_file = account_path / f"account_{ticker}.json"
+        if not acc_file.exists():
+            continue
+        with open(acc_file) as f:
+            acc = json.load(f)
+        if acc.get("trade_log"):
+            active.append(ticker)
+    return active
+
+
+tickers = ["TOTAL"] + _tickers_with_trades()
 
 app = Dash(__name__)
 
@@ -57,12 +71,26 @@ def update_graph(_, ticker):
 
     # -------- GRAPH --------
     if ticker == "TOTAL":
-        frames = []
+        first_trade_dates = {}
+        for t in account_history.keys():
+            acc_file = account_path / f"account_{t}.json"
+            if not acc_file.exists():
+                continue
+            with open(acc_file) as f:
+                acc = json.load(f)
+            trade_log = acc.get("trade_log", [])
+            if trade_log:
+                first_trade_dates[t] = pd.to_datetime(trade_log[0]["date"])
 
+        frames = []
         for t, rows in account_history.items():
-            if not rows:
+            if not rows or t not in first_trade_dates:
                 continue
             tmp = pd.DataFrame(rows)
+            tmp["Date"] = pd.to_datetime(tmp["Date"])
+            tmp = tmp[tmp["Date"] >= first_trade_dates[t]]
+            if tmp.empty:
+                continue
             tmp["Ticker"] = t
             frames.append(tmp)
 
@@ -70,12 +98,27 @@ def update_graph(_, ticker):
             return fig, html.Div("No trades")
 
         hist = pd.concat(frames)
-        hist["Date"] = pd.to_datetime(hist["Date"])
 
         plot_df = hist.groupby("Date", as_index=False).agg(
             equity=("equity", "sum"),
-            hold_equity=("hold_equity", "sum")
+            signal_hold_equity=("signal_hold_equity", "sum"),
+            market_hold_equity=("market_hold_equity", "sum"),
         )
+
+        all_frames = []
+        for t, rows in account_history.items():
+            if not rows:
+                continue
+            tmp = pd.DataFrame(rows)
+            tmp["Date"] = pd.to_datetime(tmp["Date"])
+            all_frames.append(tmp)
+
+        naive_df = (
+            pd.concat(all_frames)
+            .groupby("Date", as_index=False)
+            .agg(naive_hold_equity=("market_hold_equity", "sum"))
+        )
+        plot_df = plot_df.merge(naive_df, on="Date", how="left")
 
         title = "Equity dashboard: TOTAL"
     else:
@@ -88,7 +131,9 @@ def update_graph(_, ticker):
         title = f"Equity dashboard: {ticker}"
 
     fig.add_trace(go.Scatter(x=plot_df["Date"], y=plot_df["equity"], mode="lines", name="Strategy"))
-    fig.add_trace(go.Scatter(x=plot_df["Date"], y=plot_df["hold_equity"], mode="lines", name="Hold"))
+    fig.add_trace(go.Scatter(x=plot_df["Date"], y=plot_df["market_hold_equity"], mode="lines", name="Hold from test start (active)"))
+    if "naive_hold_equity" in plot_df.columns:
+        fig.add_trace(go.Scatter(x=plot_df["Date"], y=plot_df["naive_hold_equity"], mode="lines", name="Naive equal-weight (all)"))
 
     fig.update_layout(
         width=1100,
@@ -100,22 +145,38 @@ def update_graph(_, ticker):
 
     # -------- TRADE LOG --------
     if ticker == "TOTAL":
-        return fig, html.Div("Select single ticker")
+        all_trades = []
+        for t in assets_config["tickers"]:
+            acc_file = account_path / f"account_{t}.json"
+            if not acc_file.exists():
+                continue
+            with open(acc_file, "r") as f:
+                acc = json.load(f)
+            for trade in acc.get("trade_log", []):
+                all_trades.append({"Ticker": t, **trade})
 
-    account_file = account_path / f"account_{ticker}.json"
+        if not all_trades:
+            return fig, html.Div("No trades yet")
 
-    if not account_file.exists():
-        return fig, html.Div("No trades yet")
+        trades = pd.DataFrame(all_trades)
+        trades["date"] = pd.to_datetime(trades["date"])
+        trades = trades.sort_values("date").reset_index(drop=True)
+        trades["date"] = trades["date"].dt.strftime("%Y-%m-%d")
+    else:
+        account_file = account_path / f"account_{ticker}.json"
 
-    with open(account_file, "r") as f:
-        account = json.load(f)
+        if not account_file.exists():
+            return fig, html.Div("No trades yet")
 
-    trades = pd.DataFrame(account.get("trade_log", []))
+        with open(account_file, "r") as f:
+            account = json.load(f)
 
-    if trades.empty:
-        return fig, html.Div("No trades yet")
+        trades = pd.DataFrame(account.get("trade_log", []))
 
-    trades["date"] = pd.to_datetime(trades["date"]).dt.strftime("%Y-%m-%d")
+        if trades.empty:
+            return fig, html.Div("No trades yet")
+
+        trades["date"] = pd.to_datetime(trades["date"]).dt.strftime("%Y-%m-%d")
 
     table = dash_table.DataTable(
         data=trades.to_dict("records"),

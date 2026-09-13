@@ -1,13 +1,10 @@
 import pandas as pd
-import json
 import numpy as np
-from src.settings import BASE_DIR, CONFIGS_DIR
-import yaml
 import logging
+
+from src.settings import BASE_DIR, CONFIGS_DIR
 from src.logger_config import setup_logging
-from src.ml.model import train_test_split, xgb_train
-from src.data.features_pipeline import add_asset_features
-from src.ml.model import xgb_predict
+
 import plotly.graph_objects as go
 import plotly.io as pio
 from plotly.subplots import make_subplots
@@ -365,52 +362,41 @@ def plot_signal_quality(
 
     fig.show()
 
-if __name__ == "__main__":
-    model_save_path = BASE_DIR / 'models'
+def main(ticker='PG', train=False):
+    import yaml
+    from src.ml.ml_pipeline import train_and_evaluate_ticker
+
     features_path = BASE_DIR / 'features'
-    assets_config_path = CONFIGS_DIR / "assets.yaml"
-    ml_config_path = CONFIGS_DIR / "ml.yaml"
-    raw_data_path = BASE_DIR / "data"
-    feature_config_path = CONFIGS_DIR / "asset_features.yaml"
+    raw_data_path = BASE_DIR / 'data'
+    model_save_path = BASE_DIR / 'models'
+    predictions_path = BASE_DIR / 'predictions'
 
-    with open(ml_config_path) as f:
+    with open(CONFIGS_DIR / "ml.yaml") as f:
         ml_config = yaml.safe_load(f)
-
-    train_date, valid_date = ml_config['train_date'], ml_config['valid_date']
-
-    with open(assets_config_path) as f:
-        assets_config = yaml.safe_load(f)
-
-
-    tickers = assets_config['tickers']
-
-    ticker = 'PG'
-
-    spx_df = pd.read_csv(f"{features_path}/features_^GSPC.csv", skiprows=[1], parse_dates=["Date"])
-    ndx_df = pd.read_csv(f"{features_path}/features_^IXIC.csv", skiprows=[1], parse_dates=["Date"])
-    raw_df = pd.read_csv(f"{raw_data_path}/raw_data_{ticker}.csv", skiprows=[1], parse_dates=["Date"])
-
-    with open(feature_config_path) as f:
+    with open(CONFIGS_DIR / "asset_features.yaml") as f:
         feature_config = yaml.safe_load(f)
 
     ticker_feature_config = feature_config.get(ticker, feature_config["default"])
-    logger.info(f"Parameters for {ticker} features:\n {ticker_feature_config}")
-    features_df = add_asset_features(raw_df, spx_df, ndx_df,
-                                     target_period=ticker_feature_config['target_period'],
-                                     vol_norm_target=ticker_feature_config['vol_norm_target'],
-                                     tail_quant=ticker_feature_config['tail_quant'],
-                                     class_threshold=ticker_feature_config['class_threshold'],
-                                     add_target=True
-                                     )
-    X_train, y_train, X_valid, y_valid, X_test, y_test = train_test_split(features_df, train_date, valid_date)
-    X_test = X_test.sort_values("Date").reset_index(drop=True)
-    model, feature_columns = xgb_train(X_train, y_train, X_valid, y_valid, model_save_path, ticker)
 
-    y_pred = xgb_predict(X_test, ticker, model_save_path)
+    spx_df = pd.read_csv(f"{features_path}/features_^GSPC.csv", skiprows=[1], parse_dates=["Date"])
+    ndx_df = pd.read_csv(f"{features_path}/features_^IXIC.csv", skiprows=[1], parse_dates=["Date"])
 
-    summary_df, trades_by_threshold, hold_pnl = evaluate_signal_quality(X_test, y_pred, ticker_feature_config['target_period'])
-    max_thre = summary_df[summary_df.total_equity == summary_df.total_equity.max()]["threshold"].round(2).values[0]
-    plot_signal_quality(summary_df, X_test, trades_by_threshold, ticker, hold_pnl, max_thre)
+    train_and_evaluate_ticker(
+        ticker=ticker,
+        spx_df=spx_df,
+        ndx_df=ndx_df,
+        ticker_feature_config=ticker_feature_config,
+        ml_config=ml_config,
+        raw_data_path=raw_data_path,
+        model_save_path=model_save_path,
+        predictions_path=predictions_path,
+        train=train,
+        plot=True,
+    )
+
+
+if __name__ == "__main__":
+    main()
 
 
 

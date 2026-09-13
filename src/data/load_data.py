@@ -36,10 +36,13 @@ def load_all_data(config_path, start_date, end_date):
 
 
 
-if __name__ == "__main__":
-
+def main():
     config_path = CONFIGS_DIR / "assets.yaml"
     with open(config_path) as f:
         config = yaml.safe_load(f)
     load_all_data(config_path, config["start_date"], config["end_date"])
+
+
+if __name__ == "__main__":
+    main()
 
